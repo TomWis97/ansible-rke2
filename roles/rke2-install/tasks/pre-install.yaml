@@ -38,12 +38,19 @@
       - tar
       - python3-pip
       - python3-firewall
+    state: installed
+  become: yes
+
+- name: Pre-install | Install required packages for RHEL 10
+  ansible.builtin.yum:
+    name:
       # EL10 images ship without the xt_* netfilter match/target modules (incl. nft_compat),
       # which live in this package rather than the base kernel. Without it, iptables-nft rules
       # used by kube-proxy, Calico's Felix, and CNI hostPort (portmap) all fail at runtime.
       - kernel-modules-extra
     state: installed
   become: yes
+  when: ansible_distribution_major_version >= 10
 
 - name: Pre-install | Load br_netfilter kernel module
   community.general.modprobe:
