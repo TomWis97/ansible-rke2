@@ -32,3 +32,34 @@
       {% endif %}
     owner: root
     group: root
+  when: rke2_traefik_default_tls_resources_namespace is defined or kubevip_traefik_address is defined
+
+- name: Traefik | Write default TLSOption
+  # Without a TLSOption named "default", Traefik offers every cipher suite Go's crypto/tls
+  # calls secure, CBC (TLS_ECDHE_*_WITH_AES_*_CBC_SHA) and RSA key exchange (no forward
+  # secrecy) included. This one applies to every router that doesn't name a TLSOption itself.
+  #
+  # Traefik ignores a "default" TLSOption outside rke2_traefik_default_tls_resources_namespace
+  # (it only logs a warning), so it is written there. That is also why the chart's tlsOptions
+  # value won't do: it renders into kube-system. On a fresh cluster that namespace may not
+  # exist yet, nor Traefik's CRDs; RKE2's deploy controller retries a failed manifest every
+  # 15 seconds until it applies. The file holds no Namespace on purpose: the deploy controller
+  # prunes objects that drop out of a manifest, and that would take the namespace with it.
+  become: yes
+  ansible.builtin.copy:
+    dest: /var/lib/rancher/rke2/server/manifests/rke2-traefik-tlsoption.yaml
+    content: |
+      ---
+      apiVersion: traefik.io/v1alpha1
+      kind: TLSOption
+      metadata:
+        name: default
+        namespace: {{ rke2_traefik_default_tls_resources_namespace | default('kube-system') }}
+      spec:
+        minVersion: {{ rke2_traefik_tls_min_version }}
+        cipherSuites:
+      {% for cipher_suite in rke2_traefik_tls_cipher_suites %}
+          - {{ cipher_suite }}
+      {% endfor %}
+    owner: root
+    group: root

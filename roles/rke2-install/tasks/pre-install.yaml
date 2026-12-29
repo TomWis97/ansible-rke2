@@ -50,7 +50,7 @@
       - kernel-modules-extra
     state: installed
   become: yes
-  when: ansible_distribution_major_version >= 10
+  when: ansible_facts.distribution_major_version | int >= 10
 
 - name: Pre-install | Load br_netfilter kernel module
   community.general.modprobe:

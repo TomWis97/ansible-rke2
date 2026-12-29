@@ -14,3 +14,16 @@ rke2_additional_secrets: []
 # this as its loadBalancerIP, so kube-vip-ds can pick it up and advertise it - see
 # traefik-config.yaml. Only meaningful alongside kubevip_enable_daemonset: yes.
 # kubevip_traefik_address: 192.168.122.29
+# TLS policy of Traefik's "default" TLSOption, which every router uses unless it names its
+# own - see traefik-config.yaml. Cipher names are Go crypto/tls constants and only apply to
+# TLS 1.2; Go doesn't make TLS 1.3 suites configurable, and those are all AEAD anyway. Go
+# also ignores the order here: it picks AES-GCM or ChaCha20 depending on whether both ends
+# have AES hardware support. ECDHE only, AEAD only - no CBC, no RSA key exchange.
+rke2_traefik_tls_min_version: VersionTLS12
+rke2_traefik_tls_cipher_suites:
+  - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+  - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+  - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+  - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+  - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+  - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
